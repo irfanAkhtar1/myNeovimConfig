@@ -2,11 +2,12 @@
 vim.g.mapleader      = ' '
 vim.g.maplocalleader = ' '
 
--- ─── Globals ─────────────────────────────────────────────────────────────────
-vim.g.have_nerd_font = true
+-- ─── Globals ────────────────────────────────────────────────────────────────uvim.g.have_nerd_font = true
+
+-- Sessions
+vim.opt.sessionoptions = { "buffers", "curdir", "tabpages", "winsize", "help", "globals", "folds" }
 
 
-vim.fn.chdir('D:/Desktop')
 
 -- ─── Options ─────────────────────────────────────────────────────────────────
 local o   = vim.o

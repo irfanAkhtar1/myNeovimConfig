@@ -7,37 +7,77 @@ return {
     },
     config = function(_, opts)
       require("toggleterm").setup(opts)
-
       local Terminal = require("toggleterm.terminal").Terminal
-
-      local mingw = Terminal:new({
-        cmd = 'cmd.exe /c "set CHERE_INVOKING=1&&D:\\msys64\\msys2_shell.cmd -defterm -no-start -mingw64"',
+      local term = Terminal:new({
         direction = "float",
         hidden = true,
       })
 
-      local function win_to_msys_path(path)
-        local p = path:gsub("\\", "/")
-        local drive = p:sub(1, 1):lower()
-        return "/" .. drive .. p:sub(3)
-      end
-
+      -- Toggle terminal
       vim.keymap.set("n", "<leader>tt", function()
-        mingw:toggle()
-      end, { desc = "Toggle MinGW64 Terminal" })
+        term:toggle()
+      end, { desc = "Toggle Terminal" })
 
+      -- Open terminal in current file's directory
       vim.api.nvim_create_user_command("CDHere", function()
-        local dir = win_to_msys_path(vim.fn.expand("%:p:h"))
-        mingw:open()
-        mingw:send('cd "' .. dir .. '"', true)
-      end, { desc = "Open/cd mingw terminal to current file's dir" })
+        local dir = vim.fn.expand("%:p:h")
+        term:open()
+        term:send('cd "' .. dir .. '"', true)
+      end, { desc = "CD to current file directory" })
 
-      vim.keymap.set("n", "<leader>th", "<cmd>CDHere<CR>", { desc = "CD mingw to current dir" })
+      vim.keymap.set("n", "<leader>th", "<cmd>CDHere<CR>", {
+        desc = "CD to current directory",
+      })
 
+      -- Build & Run current CMake project (auto-detects target name, auto-configures)
       vim.keymap.set("n", "<leader>gg", function()
-        mingw:open()
-        mingw:send("cmake --build build && ./build/ForgeEngine.exe", true)
-      end, { desc = "Build & Run SDL Engine" })
+        local start_dir = vim.fn.expand("%:p:h")
+
+        local found = vim.fs.find("CMakeLists.txt", {
+          path = start_dir,
+          upward = true,
+          limit = 1,
+        })
+
+        if #found == 0 then
+          vim.notify("No CMakeLists.txt found above " .. start_dir, vim.log.levels.ERROR)
+          return
+        end
+
+        local cmake_file = found[1]
+        local found_root = vim.fs.dirname(cmake_file)
+
+        local f = io.open(cmake_file, "r")
+        local target = nil
+        for line in f:lines() do
+          target = line:match("add_executable%(%s*([%w_%-]+)")
+          if target then break end
+        end
+        f:close()
+
+        if not target then
+          vim.notify("No add_executable target found in " .. cmake_file, vim.log.levels.ERROR)
+          return
+        end
+
+        local build_dir = found_root .. "/build"
+        local cmd
+
+        if vim.fn.isdirectory(build_dir) == 0 or vim.fn.filereadable(build_dir .. "/Makefile") == 0 then
+          cmd = string.format(
+            'cd "%s" && cmake -S . -B build && cmake --build build && ./build/%s',
+            found_root, target
+          )
+        else
+          cmd = string.format(
+            'cd "%s" && cmake --build build && ./build/%s',
+            found_root, target
+          )
+        end
+
+        term:open()
+        term:send(cmd, true)
+      end, { desc = "Build & Run Current Project" })
     end,
   },
 }

@@ -7,8 +7,11 @@ require('config.keymaps')
 require('config.diagnostics')
 require('config.autocmds')
 
+
 -- ─── Lazy Bootstrap ──────────────────────────────────────────────────────────
-local lazypath = vim.fn.stdpath('data') .. '/lazy/lazy.nvim'
+local lazypath = vim.fn.stdpath('data') .. '/lazy/lazy.nvim' 
+
+
 if not (vim.uv or vim.loop).fs_stat(lazypath) then
   local out = vim.fn.system {
     'git', 'clone', '--filter=blob:none', '--branch=stable',
@@ -18,14 +21,21 @@ if not (vim.uv or vim.loop).fs_stat(lazypath) then
 end
 vim.opt.rtp:prepend(lazypath)
 
--- ─── Plugins ─────────────────────────────────────────────────────────────────
--- every file in lua/custom/plugins/*.lua gets picked up automatically
+vim.opt.shell = "/usr/bin/fish"
+
+-- ─── Plugins ────────────────────────────────────────────────────────────────
+-- every file in lua/custom/plugins/*.lua gets picked automatically
 require('lazy').setup({
   require 'kickstart.plugins.autopairs',
   require 'kickstart.plugins.neo-tree',
 
   { import = 'custom.plugins' },
 }, {
+
+  git = {
+      timeout = 300,
+  },
+
   ui = {
     icons = vim.g.have_nerd_font and {} or {
       cmd = '⌘', config = '🛠', event = '📅', ft = '📂',
@@ -34,5 +44,7 @@ require('lazy').setup({
     },
   },
 })
+
+require('config.godot').setup()
 
 -- vim: ts=2 sts=2 sw=2 et

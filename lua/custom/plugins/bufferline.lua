@@ -25,7 +25,7 @@ return {
 
       -- Numbers & Sorting
       numbers = "ordinal", -- "none" | "ordinal" | "buffer_id" | "both"
-      sort_by = "extension", -- "id" | "extension" | "relative_directory" | "directory"
+      sort_by = "id", -- "id" | "extension" | "relative_directory" | "directory"
 
       -- Indicator Style
       indicator = {

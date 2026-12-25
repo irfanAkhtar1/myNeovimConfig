@@ -16,25 +16,29 @@ return {
         window = {
           mappings = {
             ['\\'] = 'close_window',
+
             ['d'] = function(state)
               local node = state.tree:get_node()
               local path = node:get_id()
-              vim.ui.input({ prompt = 'Delete "' .. node.name .. '"? (y/n): ' }, function(input)
-                if input == 'y' then
-                  vim.fn.jobstart({
-                    'powershell', '-NoProfile', '-Command',
-                    string.format(
-                      'Add-Type -AssemblyName Microsoft.VisualBasic; ' ..
-                      '[Microsoft.VisualBasic.FileIO.FileSystem]::DeleteFile("%s", "OnlyErrorDialogs", "SendToRecycleBin"); ' ..
-                      '[Microsoft.VisualBasic.FileIO.FileSystem]::DeleteDirectory("%s", "OnlyErrorDialogs", "SendToRecycleBin")',
-                      path, path
-                    )
-                  }, {
-                    on_exit = function()
-                      require('neo-tree.sources.manager').refresh('filesystem')
-                    end
-                  })
+
+              vim.ui.input({
+                prompt = 'Move "' .. node.name .. '" to Trash? (y/n): '
+              }, function(input)
+                if input ~= 'y' then
+                  return
                 end
+
+                vim.fn.jobstart({ 'gio', 'trash', path }, {
+                  on_exit = function(_, code)
+                    vim.schedule(function()
+                      if code == 0 then
+                        require('neo-tree.sources.manager').refresh('filesystem')
+                      else
+                        vim.notify('Failed to move to Trash', vim.log.levels.ERROR)
+                      end
+                    end)
+                  end,
+                })
               end)
             end,
           },

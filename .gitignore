@@ -12,3 +12,7 @@ spell/
 lazy-lock.json
 
 .DS_Store
+
+# Temporary files and editor sessions
+sessions/
+*.bak
